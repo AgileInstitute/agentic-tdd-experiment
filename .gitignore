@@ -66,5 +66,9 @@ build-iPhoneSimulator/
 # Local dev/test SQLite databases
 /db/*.sqlite3
 
+# Portable working-agreement/memory export for another project — not part
+# of this repo, just staged here for manual copy. See its own README.md.
+/export-pairing-agreement/
+
 # Used by RuboCop. Remote config files pulled in from inherit_from directive.
 # .rubocop-https?--*
