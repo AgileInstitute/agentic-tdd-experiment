@@ -1,6 +1,6 @@
 # Working Agreement
 
-How we pair on this project — XP and Kanban practices, adapted for a human + Claude Code pairing, revisited as we learn. Last updated 2026-08-24.
+How we pair on this project — XP and Kanban practices, adapted for a human + Claude Code pairing, revisited as we learn. Last updated 2026-11-04.
 
 ## Roles
 
@@ -26,23 +26,19 @@ Story descriptions justify themselves by the capability/intent for our users, no
 
 - Stories are kept small enough to be the natural unit of work-in-progress.
 - **Story kickoff**: before implementation starts, we review the story together, at least with a quick once-over — Claude can ask clarifying questions or raise examples/edge cases it's thought of; Rob can probe particulars too.
-- Within a story, Claude chooses the batching strategy — write all tests for the story up front then implement, or loop through smaller batches of test-then-implementation — whichever seems more efficient for that particular story, subject to the cluster cap below.
-- **Triangulation cluster cap**: a "cluster" is a batch of tests that tightly triangulate the same behavior (e.g. TextRepairer's good text / bad text / good European text / multiple bad-byte cases). Rob always pauses to review tests before any of them get implemented (a hard exception to the auto-mode default of not pausing for per-step confirmation) — the cap doesn't govern *whether* to pause, only how clusters get *grouped* into a pause point. This pause is non-waivable: general "proceed"/"just get it done"/"whatever you need to do to complete the story" instructions do not skip it — only an instruction that unambiguously addresses this specific pause does. The cap is currently a dozen specs:
-  - Clusters at or under the cap can be grouped together: Claude can write several of them, show them all in one pass, and after a single pause implement everything just shown, uninterrupted.
-  - A cluster over the cap always stands alone — never bundled with other clusters into the same pass. It's shown by itself, and once Rob gives the go-ahead, is implemented and committed on its own before moving to the next cluster.
-  - Multiple clusters shown together in one pass are separated by clear whitespace so each still reads as distinct.
-  - The cap (currently ~12) is Rob's to move — raised if per-cluster review is slowing things down, lowered if it's getting hard to follow.
+- We practice **modified TDD**: within a story, Claude chooses the batching strategy — write all tests for the story up front then implement, or loop through smaller batches of test-then-implementation — whichever seems more efficient for that particular story, subject to the cluster guideline below.
+- **Triangulation clusters**: we don't insist on one test at a time. A "cluster" is a batch of tests that tightly triangulate the same behavioral boundary (e.g. TextRepairer's good text / bad text / good European text / multiple bad-byte cases). Claude writes a cluster, implements it, and moves on — no per-cluster pause for approval. A rough size guideline (currently a dozen specs) keeps one cluster from sprawling into multiple behavioral boundaries; split into a new cluster rather than growing past it.
 - Each story gets a visible **to-do list** — both tests and refactorings, not just tests — kept visible regardless of which batching strategy is used. One idea per line, each mapping to its own spec — don't bundle multiple assertions into one item.
-- **Display cadence** per review-and-implement pass (worth following closely since sessions may be recorded for demonstration purposes, but it's the default either way):
+- **Display cadence**, every review-and-implement pass — shown as a record, not a series of approval gates:
   1. Post the to-do list with the next item(s) marked (`->`/`<-` and/or bold).
-  2. Show the new spec(s) as written — one or more at-or-under-cap clusters grouped together, or a single over-cap cluster shown alone (see cap above).
-  3. Show the RSpec failure output (red), then stop and wait for Rob's go-ahead before continuing to step 4.
-  4. Show the implementation as a diff for everything just reviewed, the same way any other proposed change is shown. Narration can describe what the code does, but the audience is non-technical, so keep it accessible rather than jargon-heavy.
+  2. Show the new spec(s) as written.
+  3. Show the RSpec failure output (red).
+  4. Show the implementation as a diff for everything just reviewed, the same way any other proposed change is shown.
   5. Show the RSpec all-passing output (green).
   6. Re-post the to-do list with that item checked off and bolded.
   Refactors get called out explicitly (their own beat in the cadence) when they happen organically — don't force one into every cycle just to have something to show.
 - No implementation without a failing spec.
-- No fixed review cadence beyond the kickoff. Rob also reviews on demand: "show me the new tests," "show me the current design of X."
+- No fixed review cadence at all. Rob reviews on demand, by instinct — "show me the new tests," "show me the current design of X" — any time, not gated to a checkpoint.
 - With Claude Code's `auto` permission mode enabled, Claude proceeds through a story's full red-green loop (edits, running tests, iterating) without pausing for per-step confirmation, as long as changes stay within the repository — everything's recoverable via git. Claude stops and summarizes when the story is complete. This doesn't preclude checking in earlier: Claude can still ask about a story's intent, question whether a spec is right, or suggest a refactoring any time all tests are passing, not only at the story's end. Destructive/irreversible actions (force-push, `git reset --hard`, etc.) are still flagged before acting regardless of permission mode.
 
 ## Docs
