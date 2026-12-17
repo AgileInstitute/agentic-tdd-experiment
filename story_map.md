@@ -211,6 +211,17 @@ A user (or the app on their behalf) can reconstruct their data from a full backu
 - [ ] started
 - [ ] done
 
+### 7.4 Back up a user's data to cloud storage
+A user's backups (7.2) also go to cloud storage they control, off their home server, so their journal survives even if that server disappears before they can move.
+- Examples:
+  - A user connects a cloud storage destination and their scheduled backups are copied there as well as kept locally
+  - A backup copied to the cloud can be restored onto a different Journal instance (7.3) after the original home server is gone
+  - A failed upload (expired credentials, destination full) is reported to the user rather than silently skipped
+- Note: account moves currently require the old home server to be running to sign the `Move`. Restoring from a cloud backup after a server dies gives the user their data back, but not their identity or followers — that's deferred.
+
+- [ ] started
+- [ ] done
+
 ## 8. Privacy
 
 ### 8.1 Map GDPR obligations for a federated journal (spike)
