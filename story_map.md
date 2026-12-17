@@ -210,3 +210,16 @@ A user (or the app on their behalf) can reconstruct their data from a full backu
 
 - [ ] started
 - [ ] done
+
+## 8. Privacy
+
+### 8.1 Map GDPR obligations for a federated journal (spike)
+Investigate what GDPR would ask of an instance that holds EU users' personal posts and photos, and where federation makes that harder than on a single server.
+- Examples:
+  - List the GDPR rights that apply to a user's journal data (access, correction, export, deletion) and which ones the app already covers or would need
+  - Document what happens to a post deleted here after copies have federated out: what ActivityPub `Delete` can and can't guarantee
+  - Distinguish a single-person self-hosted instance from one where other people sign up, and what changes between them
+  - Recommend whether this needs an ADR, follow-up stories, or nothing yet
+
+- [ ] started
+- [ ] done
