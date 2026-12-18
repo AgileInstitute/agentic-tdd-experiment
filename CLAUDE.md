@@ -1,6 +1,6 @@
 # agentic-tdd-experiment
 
-A federated journaling/social app (self-hosted, ActivityPub-based) — but the real subject of this repo is exploring how TDD/BDD works well when paired with an agent. See `docs/working_agreement.md` for full collaboration norms and `docs/adr/` for architecture decisions; both are worth reading in full, not just this summary.
+Journal: a federated journaling/social app (self-hosted, ActivityPub-based, federating only with other Journal instances). Started as an experiment in agentic TDD/BDD; now being planned and built as a real product, still test-first. See `docs/working_agreement.md` for full collaboration norms and `docs/adr/` for architecture decisions; both are worth reading in full, not just this summary.
 
 ## Working style
 
