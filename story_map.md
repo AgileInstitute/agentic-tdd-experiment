@@ -56,15 +56,6 @@ A user can import a Facebook post that's just a shared link (no photo) and see i
 - [x] started
 - [x] done
 
-### 1.6 Import an auto-generated activity post
-Some exported posts have no `data[].post` text and no attachments — the entire content is Facebook's generated narration in `title` (e.g. "Rob Myers recommends The Hobbit."). We import these using `title` as the post text instead of skipping them.
-- Examples:
-  - A post with only a `title` sentence and no `data`/`attachments` imports using that sentence as its text
-  - A post with real `data`/`attachments` content is unaffected — `title` is never preferred over actual content
-
-- [ ] started
-- [ ] done
-
 ### 1.7 Prefer backdated_timestamp for post date
 When a post's `data` includes a `backdated_timestamp`, it reflects when the post actually happened, not when it was entered into Facebook — we should display that instead of `timestamp` when it's present.
 - Examples:
@@ -75,14 +66,14 @@ When a post's `data` includes a `backdated_timestamp`, it reflects when the post
 - [x] done
 
 ### 1.8 Guard imported posts against injected code
-Facebook export content is untrusted input — we neutralize it so nothing in a post's text, captions, or link commentary can execute as script (XSS) or manipulate our database (SQL injection) when imported and later displayed.
+Facebook export content is untrusted input. During conversion (1.11), plain text is escaped and wrapped as HTML, so nothing in a post's text, captions, or link commentary can run as script when displayed.
 - Examples:
-  - A post whose text contains `<script>alert(1)</script>` imports and displays as inert text, not an executing script
+  - A post whose text contains `<script>alert(1)</script>` displays as inert text, not an executing script
   - A post whose text contains a SQL injection payload (e.g. `'; DROP TABLE posts; --`) is stored and displayed as literal text, with no effect on the database
-  - Ordinary text containing HTML-special characters (e.g. "5 < 10 && cats > dogs") displays correctly, unmangled by escaping
-  - The same protection applies to photo captions (1.4) and link-share commentary (1.5)
+  - Ordinary text containing HTML-special characters (e.g. "5 < 10 && cats > dogs") displays correctly, not double-escaped
+  - Photo captions and link commentary get the same protection
 - Tasks:
-  - Build the sanitization as a reusable module (not import-path-specific), so it also covers posts composed directly in the app (6.1) rather than only Facebook-imported ones
+  - Build the escaping as a reusable module shared with the composer (6.1). Allowlist sanitizing of HTML from peer instances belongs with federation (2.2).
 
 - [ ] started
 - [ ] done
@@ -93,18 +84,33 @@ A user's Facebook export archive (a zip, already present on disk — e.g. via a 
   - Given a valid Facebook export zip, the app extracts it to app-controlled storage and yields the resulting export root path
   - The importer's entry point receives both the post JSON path and the export root explicitly, rather than deriving one from the other by an assumed directory depth
   - An archive that isn't a valid Facebook export (corrupt zip, missing `posts/your_posts_1.json`) fails clearly rather than partially extracting
+  - After a successful import, photos and videos are copied into app media storage and the rest of the extracted archive is deleted (ADR 4: no duplicate copy kept)
+  - A failed import leaves no partial documents behind and still cleans up the extracted files
 - Note: a web upload endpoint for the archive itself is out of scope here — this story is just extraction + handing the importer a real root. Upload UI can be its own later story if we need one.
 
 - [ ] started
 - [ ] done
 
-### 1.10 Import and display a memory post
-A "memory post" is a re-post of an older one, retaining the original's photos and caption text (its date present only as unparseable text) and adding an optional new text description with its own new post-date.
+### 1.11 Convert a Facebook export into Journal documents
+Every post in a Facebook export becomes a Journal document (ADR 4): core fields for anything any source could have, `ext.fb` for Facebook-only details, and nothing silently dropped. Scope is everything found in Rob's export; any field or post type not seen before is raised with Rob instead of guessed at.
 - Examples:
-  - A memory-repost entry (identified by its `title`) displays with its own re-post text alongside the original post's caption and date
-  - The re-post's duplicated photos display once, not as a second unrelated copy of the same album
-  - A regular (non-memory) post is unaffected — no `title`-sniffing changes its import path
-- Note: the memory post's displayed date uses its own top-level `timestamp` (the repost/resurfacing time) as today, unaffected by 1.7 — the original post's date only exists as human-readable text buried in the attachment (e.g. "May 16, 2018, 7:53 PM"), not a parseable field, so it's shown as text, not used as `posted_at`.
+  - A text-only post becomes a `Note` with escaped `content` and `published` from `timestamp`
+  - Mis-encoded text ("pÃ¢tÃ©") is repaired to "pâté" during conversion; correctly-encoded text is left untouched (carried over from 1.3)
+  - A post with a `backdated_timestamp` gets it as `startTime`, alongside `published` (carried over from 1.7)
+  - Photos and videos become ordered `attachment`s with their own captions and dates; photos from the same album share a `context`
+  - A Reel becomes an ordinary video post
+  - A link share becomes a `Link` attachment, with any commentary in `content`
+  - A post whose only content is Facebook's generated `title` uses it as `content`, flagged `ext.fb.generated: true` (replaces 1.6)
+  - A memory post keeps its own text and date, shows the original's photos once, and stores the original's date text in `ext.fb.original_date_text` (replaces 1.10)
+  - Tagged people become name-only `Mention` tags; places become `location`
+  - Facebook-only details (feelings, reactions, privacy setting) go under `ext.fb`
+  - Each document records `ext.fb.id`, so importing the same export twice creates no duplicates
+  - Fields the converter doesn't map are kept verbatim, per post, in `ext.fb.unmapped`
+  - Each import produces a report listing unmapped keys and how many posts had each
+- Notes:
+  - Supersedes the prototype `posts`/`photos` tables and `Importer` (1.2–1.5, 1.7). Those tables hold dev data only, so they're dropped rather than migrated; re-import instead.
+  - How documents are physically stored (e.g. a JSON column in SQLite) is decided at the start of this story and recorded in ADR 4.
+  - Unit tests concentrate on the `ext.fb` fields, `ext.fb.unmapped`, idempotency, and the report.
 
 - [ ] started
 - [ ] done
@@ -116,17 +122,40 @@ Investigate what's needed to make our app speak ActivityPub with the outside wor
 - Examples:
   - Our server exposes a WebFinger endpoint that resolves a handle like @rob@example.com to an actor document
   - The actor document includes inbox/outbox URLs and a public key
-  - Successfully send or receive one signed activity to/from a real ActivityPub server (e.g., a test Mastodon account)
+  - Successfully send or receive one signed activity to/from a second Journal instance (ADR 2 amendment: Journal-only federation)
   - Document what we learned: what's required, what's optional, where the friction is
 - Spike prep (this reaches the open internet, unlike the Facebook import work — sort out before running any code):
   - [x] Decide where the app will actually run/be reachable from — cloud VM/host vs. local machine + temporary tunnel (ngrok/cloudflared). Rob's old local VM tool is gone/obsolete, needs re-evaluating. **Decision: Fly.io** (persistent-volume-backed VM; Ruby/Sinatra-friendly, cheap hobby tier, handles SQLite persistence via a mounted volume).
   - [ ] Decide on a domain or subdomain for the app's ActivityPub actor identity. Rob has two professional domains (one on SquareSpace, one on Blogger.com) — neither supports app hosting directly, so this likely means a subdomain's DNS pointed elsewhere (a VM or cloud host), not hosting on either platform itself.
-  - [ ] Set up a disposable/test Mastodon account (not Rob's primary) and confirm its instance domain
+  - [ ] Stand up a second, disposable Journal instance to federate with (replaces the earlier test-Mastodon-account item)
   - [x] If using a tunnel: spin it up only for the spike session and tear it down after — no standing exposed port. **N/A** — Fly.io hosting means no tunnel is needed.
   - [ ] Confirm no real secrets/keys get committed — spike-generated keypairs only, gitignored like the export archive was
   - [x] Decide whether the internet-facing portion runs in something isolated (VM/container) vs. directly on Rob's main machine. **Resolved by the Fly.io decision above** — runs on Fly's infrastructure, not Rob's machine.
 
 - [x] started
+- [ ] done
+
+### 2.2 Federate only with approved Journal instances
+An instance accepts activities only from Journal instances its admin has approved, and explicitly refuses everything else (ADR 2 amendment).
+- Examples:
+  - An activity signed by an approved Journal instance is accepted
+  - An activity from an unapproved Journal instance is refused
+  - A `Follow` from a non-Journal server (e.g. Mastodon) gets an explicit `Reject`
+  - An activity with a missing or invalid HTTP signature is refused, even from an approved domain
+  - HTML content in an accepted activity is allowlist-sanitized before it's stored
+
+- [ ] started
+- [ ] done
+
+### 2.3 Move an account to another Journal instance
+A user can move to a new home instance while the old one is still running, and peers follow them to the new address (ADR 4).
+- Examples:
+  - The old instance sends a signed `Move`; peer instances update the user's home and keep following them
+  - The user's documents arrive on the new instance (e.g. via a backup, 7.3) with their `uid`s unchanged, and their URIs now resolve there
+  - A `Move` not signed by the user's current home instance is ignored
+- Note: moving after the old instance has died is deferred (see 7.4).
+
+- [ ] started
 - [ ] done
 
 ## 3. UI
@@ -174,6 +203,7 @@ A user can compose a new text-only journal entry directly in the app (not import
   - A user types "Had a great day today!" into the composer and publishes it; it appears on their journal with that text
   - Publishing captures the current time as the entry's timestamp
   - Submitting an empty or whitespace-only entry is rejected, not published
+- Note: the entry is stored as a Journal document (ADR 4), with its text escaped by the module from 1.8.
 
 - [ ] started
 - [ ] done
