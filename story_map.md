@@ -264,3 +264,14 @@ Investigate what GDPR would ask of an instance that holds EU users' personal pos
 
 - [ ] started
 - [ ] done
+
+### 8.2 Let a community admin restrict outside connections
+A community's admin can choose whether its members may connect with people outside the community, or only with fellow members.
+- Examples:
+  - With the restriction on, a member's connection request to someone outside the community is refused, with a message saying it's community policy
+  - With the restriction off (the default), members connect across communities as usual, subject only to the instance allowlist (2.2)
+  - Turning the restriction on doesn't silently break existing outside connections; the admin is told how many exist and chooses whether to keep or remove them
+- Deferred: not planned for now. By default connections cross communities whenever the two servers allow each other. Revisit if a community asks for tighter control.
+
+- [ ] started
+- [ ] done
