@@ -84,8 +84,8 @@ A user's Facebook export archive (a zip, already present on disk — e.g. via a 
   - Given a valid Facebook export zip, the app extracts it to app-controlled storage and yields the resulting export root path
   - The importer's entry point receives both the post JSON path and the export root explicitly, rather than deriving one from the other by an assumed directory depth
   - An archive that isn't a valid Facebook export (corrupt zip, missing `posts/your_posts_1.json`) fails clearly rather than partially extracting
-  - After a successful import, photos and videos are copied into app media storage and the rest of the extracted archive is deleted (ADR 4: no duplicate copy kept)
-  - A failed import leaves no partial documents behind and still cleans up the extracted files
+  - After a successful import, photos and videos are copied into app media storage, then the server's copy of the archive (the uploaded zip and its extracted files) is deleted (ADR 4: no duplicate copy kept). The user's own copy on their computer is untouched.
+  - A failed import leaves no partial documents behind and still deletes the server's copy of the archive
 - Note: a web upload endpoint for the archive itself is out of scope here — this story is just extraction + handing the importer a real root. Upload UI can be its own later story if we need one.
 
 - [ ] started
