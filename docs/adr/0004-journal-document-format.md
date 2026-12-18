@@ -29,7 +29,7 @@ Option C. Every post, whatever its source, is stored as a **Journal document**: 
 
 ### Core fields vs. extensions
 - A concept any source could have goes in a core ActivityStreams field: text (`content`), entry time (`published`), "happened at" time (`startTime`), photos/videos and their captions and dates (`attachment`), links, albums (`context`), place (`location`), tagged people (`tag` Mention, name only until linked to a `uid`).
-- A concept that exists only because Facebook generated it goes in `ext.fb.*` — e.g. generated-title flag, a memory post's original date text, "feeling…", reactions, Facebook's privacy setting.
+- A concept that exists only because Facebook generated it goes in `ext.fb.*` — e.g. generated-title flag, a memory post's original date text, "feeling…", reactions.
 - `ext.fb.id` records the Facebook post id, making imports idempotent: re-importing (to fix a converter bug, or from a newer export) never duplicates posts.
 - Any field the converter doesn't map is copied verbatim, per post, into `ext.fb.unmapped`, and each import produces a report of unmapped keys. Nothing is silently dropped, and only unmapped data is ever kept raw.
 
@@ -56,4 +56,4 @@ One model removes per-source branching from rendering and federation, and servin
 - The prototype's `posts`/`photos` tables and `Importer` are superseded. Migrating to Journal documents is its own story.
 - Facebook conversion is built as one story covering everything in Rob's export; unrecognized fields or post types are raised with Rob rather than guessed at.
 - Incremental backups (7.2) reduce to querying documents changed since the last backup.
-- Default audience (`to`) for imported and composed posts is still open.
+- Audience (`to`), connections, and delivery are decided in ADR 5.

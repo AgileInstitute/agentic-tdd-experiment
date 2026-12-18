@@ -103,7 +103,7 @@ Every post in a Facebook export becomes a Journal document (ADR 4): core fields 
   - A post whose only content is Facebook's generated `title` uses it as `content`, flagged `ext.fb.generated: true` (replaces 1.6)
   - A memory post keeps its own text and date, shows the original's photos once, and stores the original's date text in `ext.fb.original_date_text` (replaces 1.10)
   - Tagged people become name-only `Mention` tags; places become `location`
-  - Facebook-only details (feelings, reactions, privacy setting) go under `ext.fb`
+  - Facebook-only details (feelings, reactions) go under `ext.fb`
   - Each document records `ext.fb.id`, so importing the same export twice creates no duplicates
   - Fields the converter doesn't map are kept verbatim, per post, in `ext.fb.unmapped`
   - Each import produces a report listing unmapped keys and how many posts had each
@@ -111,6 +111,18 @@ Every post in a Facebook export becomes a Journal document (ADR 4): core fields 
   - Supersedes the prototype `posts`/`photos` tables and `Importer` (1.2–1.5, 1.7). Those tables hold dev data only, so they're dropped rather than migrated; re-import instead.
   - Documents go in a `documents` table (JSON `body` plus generated columns) and photos/videos in a `media` table, per ADR 4's physical storage section. The unique index on `fb_id` is what enforces no-duplicate re-imports.
   - Unit tests concentrate on the `ext.fb` fields, `ext.fb.unmapped`, idempotency, and the report.
+
+- [ ] started
+- [ ] done
+
+### 1.12 Choose an audience for imported posts
+Before an import runs, the user decides who can see the imported posts (ADR 5). Facebook's export carries no per-post privacy, so nothing is shared unless the user chooses to.
+- Examples:
+  - With no choice made, every imported post is Only me
+  - The user can pick one audience for the whole import (e.g. Connections)
+  - The user can add rules by date range or post type (e.g. before 2015 → Only me, the rest → Connections), with a count per rule before confirming
+  - Imported posts are recorded as one audience batch, marked as an import default, so they can be found or undone later with the bulk tool (9.5)
+- Note: uses the same audience-assignment object as 9.5, scoped to this import.
 
 - [ ] started
 - [ ] done
@@ -154,6 +166,18 @@ A user can move to a new home instance while the old one is still running, and p
   - The user's documents arrive on the new instance (e.g. via a backup, 7.3) with their `uid`s unchanged, and their URIs now resolve there
   - A `Move` not signed by the user's current home instance is ignored
 - Note: moving after the old instance has died is deferred (see 7.4).
+
+- [ ] started
+- [ ] done
+
+### 2.4 Show a post's media through the viewer's home instance
+Delivered posts carry only media URLs; photos and videos are fetched when someone views the post, through the viewer's own instance, so the author's instance can check the audience every time (ADR 5).
+- Examples:
+  - Viewing a peer's photo post loads the photo via the viewer's home instance, which fetches it with a signed request naming the viewer
+  - A viewer outside the post's audience gets no media, even with the URL
+  - After the author narrows a post's audience, removed viewers can no longer load its media, even before the `Update` arrives
+  - If the author's instance is offline, the post's text still shows and its media shows as unavailable
+  - The viewer's instance caches fetched media briefly and drops it on `Update`/`Delete`
 
 - [ ] started
 - [ ] done
@@ -203,7 +227,28 @@ A user can compose a new text-only journal entry directly in the app (not import
   - A user types "Had a great day today!" into the composer and publishes it; it appears on their journal with that text
   - Publishing captures the current time as the entry's timestamp
   - Submitting an empty or whitespace-only entry is rejected, not published
+  - A new entry gets the user's default audience (Only me unless they've changed it, 9.3)
 - Note: the entry is stored as a Journal document (ADR 4), with its text escaped by the module from 1.8.
+
+- [ ] started
+- [ ] done
+
+### 6.2 Reply to a post
+A user can reply to a post they can see, and the reply is visible to exactly the original post's audience (ADR 5).
+- Examples:
+  - A reply to a Connections post is visible to the original author's connections, not the replier's
+  - A reply never reaches anyone outside the original post's audience, even people connected to the replier
+  - If the original post's audience is later narrowed, its replies follow the new audience
+
+- [ ] started
+- [ ] done
+
+### 6.3 Re-share a post
+A user can re-share a post they can see to an audience no wider than the original's (ADR 5).
+- Examples:
+  - A Community post can be re-shared to Community or narrower, but not to Public
+  - The audience picker only offers levels no wider than the original's
+  - If the original post's audience is later narrowed, the re-share narrows with it
 
 - [ ] started
 - [ ] done
@@ -272,6 +317,90 @@ A community's admin can choose whether its members may connect with people outsi
   - With the restriction off (the default), members connect across communities as usual, subject only to the instance allowlist (2.2)
   - Turning the restriction on doesn't silently break existing outside connections; the admin is told how many exist and chooses whether to keep or remove them
 - Deferred: not planned for now. By default connections cross communities whenever the two servers allow each other. Revisit if a community asks for tighter control.
+
+- [ ] started
+- [ ] done
+
+## 9. Connections & Audience
+
+### 9.1 Connect with someone on another Journal instance
+Two users become mutually connected: one offers, the other accepts (ADR 5). This replaces one-way following.
+- Examples:
+  - Alice sends Bob a connection request; once Bob accepts, each sees the other's Connections posts
+  - Bob declining, or ignoring the request, leaves them unconnected, and Alice sees no more than before
+  - Alice and Bob on different instances can connect as long as the two instances allow each other (2.2)
+  - Either person can remove the connection, and Connections posts stop reaching the other
+
+- [ ] started
+- [ ] done
+
+### 9.2 Join a community
+A user can join a community on any allowed instance, and members see each other's Community posts (ADR 5).
+- Examples:
+  - After Bob joins Alice's community, he sees Community posts from its members
+  - Joining a community doesn't connect Bob with any of its members
+  - After leaving, Bob no longer sees that community's posts
+
+- [ ] started
+- [ ] done
+
+### 9.3 Choose who can see a post
+When writing a post, the user picks one of the five audience levels: Only me, Specific people, Connections, Community, or Public (ADR 5).
+- Examples:
+  - A post set to Only me is visible to no one else
+  - A post set to Specific people is visible only to the chosen people
+  - A Public post is visible to users on any allowed Journal instance, and to no one who isn't logged in
+  - The picker starts on the user's default audience, which they can change in their settings (initially Only me)
+
+- [ ] started
+- [ ] done
+
+### 9.4 Change a post's audience after posting
+A user can widen or narrow a post's audience after it's been posted (ADR 5).
+- Examples:
+  - Widening delivers the post to the newly included people
+  - Narrowing first warns that people who already saw the post may have copies
+  - After narrowing, instances that still have recipients get an `Update`, and instances with none left get a `Delete`
+
+- [ ] started
+- [ ] done
+
+### 9.5 Change the audience of many posts at once
+A user can filter their posts, preview the matches, and set a new audience for all of them in one step, with undo (ADR 5).
+- Examples:
+  - Filters include date range, source (imported or written here), current audience, how the audience was set (e.g. import default), post type, album, tagged person, and text
+  - The preview shows how many posts match and a sample before anything changes
+  - Applying the change follows 9.4: widening delivers, narrowing warns first
+  - "Undo last change" restores each post in that batch to its previous audience
+- Note: the same audience-assignment object backs the import-time choice (1.12).
+
+- [ ] started
+- [ ] done
+
+### 9.6 Link a tagged name to a person
+A name-only tag (e.g. from a Facebook import) can be linked to a Journal user, with the author confirming before that person gains any access (ADR 5).
+- Examples:
+  - Linking "Jane Doe" to Jane's account updates the tags on every post that names her
+  - If any of those posts list Jane as Specific people, the author is asked to confirm before Jane can see them
+  - Until a name is linked, it grants no one access to anything
+
+- [ ] started
+- [ ] done
+
+### 9.7 Share a post with selected communities
+A user who belongs to several communities can address a post to some of them but not others.
+- Examples:
+  - A post addressed to the hiking club and family communities is visible to their members, not to the work community's
+- Deferred: not planned for now (ADR 5).
+
+- [ ] started
+- [ ] done
+
+### 9.8 Share a post with a group of connections
+A user can name a group of their connections (e.g. "Close family") and address posts to it.
+- Examples:
+  - A post addressed to "Close family" is visible only to connections in that group
+- Deferred: not planned for now (ADR 5).
 
 - [ ] started
 - [ ] done
