@@ -41,11 +41,19 @@ Option C. Every post, whatever its source, is stored as a **Journal document**: 
 ### Content safety
 All input — Facebook exports, the composer, peer instances — is untrusted. Plain-text sources are escaped and wrapped as HTML; HTML from peers is allowlist-sanitized on write. Templates still escape on output.
 
+### Physical storage
+- Same stack as the prototype: Sequel + SQLite. Sequel also supports Postgres, so moving a busy community instance off SQLite later is mostly configuration, not a rewrite.
+- Hybrid schema: posts are JSON documents; everything else stays relational.
+  - `documents` — `uid` plus `body` (the Journal document as JSON text), with SQLite generated columns computed from `body` (e.g. `published`, `start_time`, `author_uid`, `fb_id`, `schema`). They're indexes derived from the document, not a second copy of it. A unique index on `fb_id` enforces idempotent imports.
+  - `users`, `instances` (federation allowlist), `follows` — ordinary relational tables keyed by `uid`.
+  - `media` — file path and checksum per photo/video; the files themselves live on disk (the server's persistent volume), not in the database.
+- The prototype's `posts`/`photos` tables and their migrations are removed.
+
 ## Why
 One model removes per-source branching from rendering and federation, and serving a post to a peer is the stored document with URIs filled in. Facebook's quirks are confined to a single, heavily unit-tested converter rather than leaking into every read. Schema versioning gives a disciplined path for format change, and `ext.fb.unmapped` plus the import report give option B's no-loss property without keeping a duplicate copy.
 
 ## Consequences
 - The prototype's `posts`/`photos` tables and `Importer` are superseded. Migrating to Journal documents is its own story.
 - Facebook conversion is built as one story covering everything in Rob's export; unrecognized fields or post types are raised with Rob rather than guessed at.
-- How documents are physically stored (e.g. a JSON column in SQLite with extracted columns for sorting) is not decided here.
+- Incremental backups (7.2) reduce to querying documents changed since the last backup.
 - Default audience (`to`) for imported and composed posts is still open.

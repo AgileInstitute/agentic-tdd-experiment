@@ -109,7 +109,7 @@ Every post in a Facebook export becomes a Journal document (ADR 4): core fields 
   - Each import produces a report listing unmapped keys and how many posts had each
 - Notes:
   - Supersedes the prototype `posts`/`photos` tables and `Importer` (1.2–1.5, 1.7). Those tables hold dev data only, so they're dropped rather than migrated; re-import instead.
-  - How documents are physically stored (e.g. a JSON column in SQLite) is decided at the start of this story and recorded in ADR 4.
+  - Documents go in a `documents` table (JSON `body` plus generated columns) and photos/videos in a `media` table, per ADR 4's physical storage section. The unique index on `fb_id` is what enforces no-duplicate re-imports.
   - Unit tests concentrate on the `ext.fb` fields, `ext.fb.unmapped`, idempotency, and the report.
 
 - [ ] started
